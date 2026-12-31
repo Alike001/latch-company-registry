@@ -1,0 +1,107 @@
+version: "1"
+kind: miner
+slug: latch-company-registry
+protocol: generic
+name: Latch Company Registry
+description: >-
+  Is a company registered and active? Where a national business register
+  publishes its data openly, that register decides: Norway (Brønnøysund
+  Enhetsregisteret: bankrupt, being wound up or deleted), France (INSEE Sirene:
+  état administratif) and Finland (PRH: deregistered, bankrupt, in liquidation).
+  Everywhere else GLEIF, which covers every legal entity holding an LEI, with
+  the LEI's own registration status kept apart from the company's. Where an LEI
+  has lapsed, GLEIF only keeps the status the entity last reported, so it is
+  checked against Wikidata: an entity Wikidata records as dissolved is not
+  called active, and both sources are named. A well-known company with no LEI
+  that Wikidata records as dissolved is answered as such, labelled as Wikidata.
+  Finds companies by legal name (Siemens AG matches Siemens Aktiengesellschaft),
+  LEI or national registry number; a name that fits several entities with
+  different standing is refused, not guessed.
+base_url: https://latch-company-registry.vercel.app
+
+rate_limit_per_sec: 5
+cache_ttl_sec: 3600
+circuit_threshold: 3
+circuit_cooldown_seconds: 15
+
+docs:
+  repository: https://github.com/Alike001/latch-company-registry
+
+endpoints:
+  - path: /company
+    external_path: /company
+    method: GET
+    description: >-
+      Is this company registered and active? Returns active, the legal name, the
+      registry identifier, jurisdiction, registered address and incorporation date,
+      with the register that decided. Examples: company="Equinor ASA",
+      jurisdiction=Norway; company="Apple Inc.", jurisdiction=US;
+      company=HWUPKR0MPOU8FGXBT394.
+    intents:
+      - CORPORATE_REGISTRY_LOOKUP_GENERAL
+    params:
+      query:
+        required:
+          - name: company
+            type: string
+            intents: ["*"]
+            description: >-
+              Company name, LEI, or national registry number (Norwegian
+              organisasjonsnummer, French SIREN, Finnish Business ID, or the number
+              GLEIF records, e.g. UK 00445790 with jurisdiction GB).
+        optional:
+          - name: jurisdiction
+            type: string
+            intents: ["*"]
+            description: >-
+              Country (name or ISO code), US state or Canadian province of
+              registration, e.g. Germany, GB, Delaware.
+
+input_schema:
+  type: object
+  required: [company]
+  additionalProperties: false
+  properties:
+    company: { type: string }
+    jurisdiction: { type: string }
+
+output_schema:
+  type: object
+  required: [legal_name, registration_id, active, jurisdiction, answer]
+  properties:
+    legal_name: { type: string }
+    registration_id: { type: string, description: "National registry number where a national register decided, otherwise the LEI" }
+    registration_id_kind: { type: string }
+    active: { type: boolean, description: "Whether the company is active / in good standing" }
+    status_detail: { type: string }
+    jurisdiction: { type: string, description: "ISO 3166 country or subdivision code" }
+    registered_address: { type: [string, "null"] }
+    incorporated: { type: [string, "null"], description: "Date of incorporation or registration, YYYY-MM-DD" }
+    lei: { type: [string, "null"] }
+    lei_status: { type: [string, "null"] }
+    source: { type: string }
+    source_url: { type: string }
+    other_matches: { type: integer }
+    answer: { type: string, description: "The standing in plain words, with the register that decided" }
+    checked_at: { type: string }
+
+intent_mapping:
+  CORPORATE_REGISTRY_LOOKUP_GENERAL:
+    endpoint: /company
+    input:
+      company: { from: company }
+      jurisdiction: { from: jurisdiction }
+    output:
+      legal_name: { path: legal_name }
+      registration_id: { path: registration_id }
+      active: { path: active }
+      jurisdiction: { path: jurisdiction }
+      registered_address: { path: registered_address }
+      incorporated: { path: incorporated }
+
+semantics:
+  signal_mapping:
+    label_field: active
+    reason_field: answer
+  supported_intents:
+    - CORPORATE_REGISTRY_LOOKUP_GENERAL

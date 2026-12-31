@@ -1,0 +1,20 @@
+{
+  "name": "latch-company-registry",
+  "version": "1.0.0",
+  "description": "Telegraph Miner: is a company registered and active? GLEIF for any LEI holder, the national registers of Norway, France and Finland where they apply (CORPORATE_REGISTRY_LOOKUP_GENERAL)",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "serve": "tsx scripts/serve.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
