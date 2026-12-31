@@ -65,3 +65,24 @@ export async function dissolvedByName(name: string, country: string | null): Pro
     country: rows.find((r) => r.country)?.country.value ?? null,
   };
 }
+
+/**
+ * The LEI Wikidata gives for a company known by a short or common name (BMW, Meta Platforms), by English label or
+ * alias. Only one distinct LEI counts; several mean the name is not one company.
+ */
+export async function leiByName(name: string, country: string | null): Promise<string | null> {
+  const values = labelVariants(name)
+    .map((v) => `${JSON.stringify(v)}@en`)
+    .join(" ");
+  const query =
+    `SELECT DISTINCT ?lei ?country WHERE { VALUES ?name { ${values} } ?item rdfs:label|skos:altLabel ?name ; wdt:P1278 ?lei . ` +
+    `OPTIONAL { ?item wdt:P17 ?c . ?c wdt:P297 ?country } } LIMIT 10`;
+  const body = await getJson<{ results: { bindings: Record<string, { value: string }>[] } }>(
+    `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`,
+    HOUR,
+    8000,
+  );
+  const rows = body.results.bindings.filter((b) => !country || !b.country || b.country.value === country);
+  const leis = new Set(rows.map((b) => b.lei.value));
+  return leis.size === 1 ? [...leis][0] : null;
+}

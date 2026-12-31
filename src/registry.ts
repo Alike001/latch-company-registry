@@ -5,7 +5,7 @@ import { countryName, type Jurisdiction, parseJurisdiction } from "./jurisdictio
 import { nameKey, nameScore } from "./names.js";
 import { national, type NationalRecord, REGISTERS } from "./national.js";
 import { RegistryError } from "./net.js";
-import { type Dissolution, dissolvedByLei, dissolvedByName } from "./wikidata.js";
+import { type Dissolution, dissolvedByLei, dissolvedByName, leiByName } from "./wikidata.js";
 
 export interface Answer {
   legal_name: string;
@@ -197,16 +197,24 @@ export async function lookup(params: { company: string; jurisdiction?: string },
 
   // GLEIF, by registry number in a jurisdiction, or by name.
   if (j && looksLikeId(company)) {
-    const recs = await byRegisteredAs(company, j);
+    const recs = (await byRegisteredAs(company, j)).filter((r) => r.registrationStatus !== "DUPLICATE" && r.registrationStatus !== "ANNULLED");
     if (recs.length) {
       recs.sort((a, b) => gleifRank(b, j) - gleifRank(a, j));
       return gleifAnswer(recs[0], 0, j, now, await dissolution(recs[0].lei));
     }
   }
-  const recs = await byName(company, nameKey(company).core, j);
+  // A DUPLICATE or ANNULLED LEI is a second or mistaken record of an entity, not another entity.
+  const recs = (await byName(company, nameKey(company).core, j)).filter((r) => r.registrationStatus !== "DUPLICATE" && r.registrationStatus !== "ANNULLED");
   const best = pick(company, recs, (r) => [r.legalName, ...r.otherNames]);
   if (!best.length) {
     const where = j ? ` in ${j.name}` : "";
+    // Known by a short or common name (BMW): Wikidata may give its LEI, which GLEIF then answers for.
+    const lei = await leiByName(company, j?.country ?? null).catch(() => null);
+    const viaWikidata = lei ? await byLei(lei).catch(() => null) : null;
+    if (viaWikidata && (!j?.country || viaWikidata.country === j.country)) {
+      const a = gleifAnswer(viaWikidata, 0, j, now, await dissolution(viaWikidata.lei));
+      return { ...a, answer: `${a.answer} Found by the name "${company}" through Wikidata, which gives this LEI.` };
+    }
     // Not in GLEIF: a well-known company may be recorded as dissolved in Wikidata. Only that is an answer.
     const gone = await dissolvedByName(company, j?.country ?? null).catch(() => null);
     if (gone) return wikidataAnswer(company, gone, now);
