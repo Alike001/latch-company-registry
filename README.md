@@ -55,3 +55,14 @@ npm run serve                     # http://localhost:3000/company?company=Equino
 Each request and answer is logged as one JSON line, so a validation run can be checked afterwards.
 
 MIT licence.
+
+## On Telegraph
+
+- **Miner 7887** on the Telegraph network (Ethereum Sepolia testnet), floor price $0.01 test USDC.
+- Live endpoint: [https://latch-company-registry.vercel.app/company](https://latch-company-registry.vercel.app/company), hosted on Vercel.
+- Validation by Telegraph's own validator:
+  - `CORPORATE_REGISTRY_LOOKUP_GENERAL`: **Approved**, passed 3 of 4 graded questions; needed 3 (2026-12-31 06:15 UTC).
+  Check it yourself: `curl https://devnode.telegraphprotocol.com/api/miners/7887/validation`
+- Bought through Telegraph MCP: receipt `0xec2a6aae…af246f`, recorded in [`evidence/part2-mcp/2026-12-31T07-15-45-260Z-miners-paid.json`](https://github.com/Alike001/latch/blob/main/evidence/part2-mcp/2026-12-31T07-15-45-260Z-miners-paid.json).
+- Part of [Latch](https://github.com/Alike001/latch), Telegraph Season II Part 2. The demo video and every Miner's results are in [`docs/PART2_SUBMISSION.md`](https://github.com/Alike001/latch/blob/main/docs/PART2_SUBMISSION.md).
+
